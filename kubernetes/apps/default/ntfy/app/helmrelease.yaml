@@ -17,7 +17,7 @@ spec:
           app:
             image:
               repository: docker.io/binwiederhier/ntfy
-              tag: v2.26.3
+              tag: v2.38.3
             # The image entrypoint is `ntfy`; it needs the `serve` subcommand.
             args: ["serve"]
             env:
