@@ -1,0 +1,14 @@
+---
+# Everything giftmanager owns is flat JSON under /app/data: users.json (which
+# carries each person's Secret Santa assignment), the wishlists, settings.json,
+# and santa_inst_<pool>.txt. No database. Small, unreplaceable, single writer.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: giftmanager-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi

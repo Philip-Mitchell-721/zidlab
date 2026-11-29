@@ -1,0 +1,101 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: giftmanager
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: giftmanager
+  interval: 1h
+  values:
+    controllers:
+      giftmanager:
+        # One pod, one worker. State is plain JSON files on the RWO volume with
+        # no locking of any kind, so a second writer corrupts them — the image's
+        # own CMD is `gunicorn --workers 1` for the same reason. Never scale this.
+        strategy: Recreate
+        annotations:
+          # The OIDC client id/secret land in the secret only after the Authentik
+          # provider exists; reloader restarts the pod when they appear.
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: docker.io/icbest/giftmanager
+              tag: v2.9.0
+            env:
+              TZ: America/New_York
+              # Threads are fine (shared process, GIL-serialised); workers are not.
+              GUNICORN_THREADS: "4"
+              # --- OIDC (Authentik) ---
+              # authlib registers this lazily, so a provider that doesn't exist yet
+              # does not break startup — only /login_oidc would fail.
+              OIDC_SERVER_METADATA_URL: https://auth.${SECRET_DOMAIN}/application/o/giftmanager/.well-known/openid-configuration
+              OIDC_LOGOUT_URL: https://auth.${SECRET_DOMAIN}/application/o/giftmanager/end-session/
+              # Claim mapping is left at the app's defaults, which already match
+              # Authentik: email -> email, with preferred_username -> username as
+              # the fallback. Pinning them here would make them un-tweakable (see
+              # the note on env precedence below).
+              #
+              # OFF until the Authentik provider is bound to the family group.
+              # Flip to "true" in the SAME commit that moves the route to
+              # envoy-external, then first login creates each person's account
+              # from their claims — without it they get
+              # "User not found and auto-registration is disabled."
+              ENABLE_AUTO_REGISTRATION: "false"
+              # Never open the public signup form; Authentik is the gate.
+              ENABLE_SELF_REGISTRATION: "false"
+              # Local password form stays up as break-glass admin access. Worth
+              # setting to "false" once SSO is proven, the same way Mealie did.
+              ENABLE_DEFAULT_LOGIN: "true"
+            # NOTE ON ENV PRECEDENCE: read_env_variable() checks os.environ FIRST
+            # and only then data/settings.json, and save_setting() refuses to write
+            # anything already set in the environment. So every key listed above is
+            # permanently read-only in the app's own settings UI. Deliberately left
+            # OUT so Phil can change them in the UI: DELETE_DAYS, CURRENCY_SYMBOL,
+            # LOGIN_PAGE_MESSAGE, ENABLE_LINK_SHARING, HIDE_PURCHASER, IMGENABLED.
+            envFrom:
+              - secretRef:
+                  name: giftmanager-secret   # SECRET_KEY + OIDC client id/secret
+            probes:
+              # The app exposes no /health route — any HTTP probe would have to hit
+              # a real page, and every page redirects when unauthenticated. TCP it is.
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            resources:
+              requests:
+                cpu: 25m
+                memory: 192Mi
+              limits:
+                memory: 512Mi
+    service:
+      app:
+        ports:
+          http:
+            port: &port 5000
+    persistence:
+      data:
+        existingClaim: giftmanager-data
+        # WORKDIR is /app and the app resolves its data dir as the relative
+        # "./data", so this path is not interchangeable with /data.
+        globalMounts:
+          - path: /app/data
+    route:
+      app:
+        # LAN-ONLY ON PURPOSE, FOR NOW. /setupadmin is unauthenticated and grants
+        # admin to whoever posts to it while users.json is empty, so the first-run
+        # window must not face the internet. Once Phil has created his admin
+        # account, swap this to envoy-external (and flip ENABLE_AUTO_REGISTRATION
+        # above) — the hostname is identical either way, so nothing else changes.
+        hostnames: ["gifts.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: *port
