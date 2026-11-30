@@ -103,7 +103,7 @@ spec:
           app:
             image:
               repository: docker.io/getmeili/meilisearch
-              tag: v1.41.0
+              tag: v1.59.0
             env:
               TZ: America/New_York
               MEILI_NO_ANALYTICS: "true"
