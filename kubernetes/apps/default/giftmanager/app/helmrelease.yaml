@@ -31,8 +31,8 @@ spec:
               # --- OIDC (Authentik) ---
               # authlib registers this lazily, so a provider that doesn't exist yet
               # does not break startup — only /login_oidc would fail.
-              OIDC_SERVER_METADATA_URL: https://auth.${SECRET_DOMAIN}/application/o/giftmanager/.well-known/openid-configuration
-              OIDC_LOGOUT_URL: https://auth.${SECRET_DOMAIN}/application/o/giftmanager/end-session/
+              OIDC_SERVER_METADATA_URL: https://auth.${SECRET_DOMAIN}/application/o/gifts/.well-known/openid-configuration
+              OIDC_LOGOUT_URL: https://auth.${SECRET_DOMAIN}/application/o/gifts/end-session/
               # Claim mapping is left at the app's defaults, which already match
               # Authentik: email -> email, with preferred_username -> username as
               # the fallback. Pinning them here would make them un-tweakable (see
