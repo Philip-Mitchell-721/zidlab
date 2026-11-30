@@ -38,12 +38,14 @@ spec:
               # the fallback. Pinning them here would make them un-tweakable (see
               # the note on env precedence below).
               #
-              # OFF until the Authentik provider is bound to the family group.
-              # Flip to "true" in the SAME commit that moves the route to
-              # envoy-external, then first login creates each person's account
-              # from their claims — without it they get
-              # "User not found and auto-registration is disabled."
-              ENABLE_AUTO_REGISTRATION: "false"
+              # ON. Jean, Kai, Trish and Meghan have no giftmanager accounts, so
+              # without this their first Authentik login dies on "User not found
+              # and auto-registration is disabled." Bounded on the Authentik side:
+              # only the Village group and the groups nested under it can
+              # authenticate at all, which is exactly the five family accounts.
+              # Phil is unaffected — his Authentik email matches the existing
+              # admin record, so he is matched onto it rather than auto-created.
+              ENABLE_AUTO_REGISTRATION: "true"
               # Never open the public signup form; Authentik is the gate.
               ENABLE_SELF_REGISTRATION: "false"
               # Local password form stays up as break-glass admin access. Worth
@@ -85,14 +87,15 @@ spec:
           - path: /app/data
     route:
       app:
-        # LAN-ONLY ON PURPOSE, FOR NOW. /setupadmin is unauthenticated and grants
-        # admin to whoever posts to it while users.json is empty, so the first-run
-        # window must not face the internet. Once Phil has created his admin
-        # account, swap this to envoy-external (and flip ENABLE_AUTO_REGISTRATION
-        # above) — the hostname is identical either way, so nothing else changes.
+        # PUBLIC via envoy-external + the Cloudflare tunnel; external-dns
+        # publishes gifts.<domain>. Deliberately LAN-only until the admin account
+        # existed, because /setupadmin carries no auth decorator and grants admin
+        # to whoever posts to it while users.json is empty. That account now
+        # exists, and /setupadmin bounces to login as soon as ANY user exists, so
+        # the first-run hole is shut for good.
         hostnames: ["gifts.${SECRET_DOMAIN}"]
         parentRefs:
-          - name: envoy-internal
+          - name: envoy-external
             namespace: network
             sectionName: https
         rules:
