@@ -48,9 +48,14 @@ spec:
               ENABLE_AUTO_REGISTRATION: "true"
               # Never open the public signup form; Authentik is the gate.
               ENABLE_SELF_REGISTRATION: "false"
-              # Local password form stays up as break-glass admin access. Worth
-              # setting to "false" once SSO is proven, the same way Mealie did.
-              ENABLE_DEFAULT_LOGIN: "true"
+              # OIDC-ONLY. Authentik is the sole door. Proven before closing
+              # this: Authentik logged authorize_application for app=Gifts by
+              # akadmin on 2026-11-30. The /login route short-circuits on this
+              # flag BEFORE its POST handler and renders oidc_only.html, so
+              # password auth is refused server-side rather than merely hidden.
+              # Guest links (ENABLE_LINK_SHARING) still work -- that template
+              # keeps the guest form.
+              ENABLE_DEFAULT_LOGIN: "false"
             # NOTE ON ENV PRECEDENCE: read_env_variable() checks os.environ FIRST
             # and only then data/settings.json, and save_setting() refuses to write
             # anything already set in the environment. So every key listed above is

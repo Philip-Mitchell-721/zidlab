@@ -250,6 +250,15 @@ data:
             icon: ntfy.png
             href: https://ntfy.${SECRET_DOMAIN}
             description: Push notifications
+        - Gifts:
+            icon: mdi-gift-#dc2626
+            href: https://gifts.${SECRET_DOMAIN}
+            description: Wishlists & Secret Santa
+            # No Homepage widget exists for giftmanager - link only. Public
+            # route, but Authentik is the only door (the app's own password
+            # login is disabled) and its Authentik application is bound to the
+            # Village group, so only family reach it. dashboard-icons has no
+            # giftmanager entry, hence mdi - same as LubeLogger/HomeLogger.
 
     - Infrastructure:
         - AdGuard Home:
