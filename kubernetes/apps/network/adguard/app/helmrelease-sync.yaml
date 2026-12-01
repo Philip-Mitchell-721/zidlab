@@ -17,7 +17,7 @@ spec:
           app:
             image:
               repository: ghcr.io/bakito/adguardhome-sync
-              tag: v0.9.2
+              tag: v0.10.2
             args: ["run"]
             env:
               TZ: America/New_York
