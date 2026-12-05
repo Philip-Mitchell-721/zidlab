@@ -11,6 +11,16 @@ spec:
   values:
     fullnameOverride: *app
     provider: cloudflare
+    # Pin the annotation prefix. external-dns v0.22.0 changed the DEFAULT prefix to
+    # external-dns.kubernetes.io/ with NO fallback to the alpha form, and upstream warns
+    # the change "can delete all your DNS records". Every external-dns annotation in this
+    # repo still uses the alpha prefix -- envoy.yaml carries target/hostname on both
+    # Gateways plus a `controller: none` OPT-OUT -- and policy below is `sync`, so leaving
+    # this unset would make external-dns stop recognising all of them (the opt-out
+    # included) and rewrite Cloudflare to match. Pinning keeps today's behaviour exactly.
+    # Migrating to the new prefix is a separate, deliberate change: rename the keys in
+    # envoy.yaml and drop this line in the SAME commit, or the records flap.
+    annotationPrefix: external-dns.alpha.kubernetes.io/
     env:
       - name: CF_API_TOKEN
         valueFrom:
@@ -23,6 +33,9 @@ spec:
       - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
       - --crd-source-kind=DNSEndpoint
       - --gateway-name=envoy-external
+      # TEMPORARY, remove after verifying the 1.24.0 rollout logs no deletions.
+      # Upstream's own playbook for the v0.22+ annotation-prefix change.
+      - --dry-run=true
     triggerLoopOnEvent: true
     policy: sync
     sources: ["crd", "gateway-httproute"]
