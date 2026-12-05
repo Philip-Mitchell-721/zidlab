@@ -93,6 +93,34 @@
       dependencyDashboardApproval: true,
     },
     {
+      // karakeep pins the Meilisearch it has been tested against, in its own compose file:
+      // karakeep 0.33.1 -> meilisearch v1.41.0 (what is deployed), 0.35.0 -> v1.55.0.
+      // Left alone, Renovate chases the newest Meilisearch tag (v1.59.0 as of 2026-12-05),
+      // which NO released karakeep has been validated against -- and crossing Meilisearch
+      // DB-format versions needs MEILI_UPGRADE_DB plus a non-atomic, one-way migration of
+      // /meili_data. Dashboard-approval instead of a version ceiling, so a future lockstep
+      // move is never silently blocked (same reasoning as Kimai's MySQL below).
+      // Move this ONLY together with the karakeep image, to the version karakeep pins.
+      description: "Meilisearch moves in lockstep with karakeep, never on its own",
+      matchFileNames: ["kubernetes/apps/default/karakeep/**"],
+      matchPackageNames: ["/getmeili/"],
+      dependencyDashboardApproval: true,
+    },
+    {
+      // authentik's upgrade docs: "Upgrades must follow the sequence of major releases; do
+      // not skip directly from an older major version to the most recent version." From
+      // 2026.5.5 the only majors are 2026.8 and 2026.11, so the path is 2026.5.5 ->
+      // latest 2026.8.x -> 2026.11.0. 2026.8 also ships lifecycle tooling that BLOCKS an
+      // unsupported major skip before migrations run, so a direct jump refuses to start.
+      // On top of that, 2026.11 needs AUTHENTIK_WEB__BASE_URL set or it will not boot, and
+      // its migrations (passwords into a device model, event-index rebuild under a write
+      // lock) are one-way -- authentik does not support downgrading. This gates every other
+      // app in the cluster, so it is never a routine bump.
+      description: "authentik majors must be stepped through in order, never skipped",
+      matchPackageNames: ["/goauthentik/"],
+      dependencyDashboardApproval: true,
+    },
+    {
       matchUpdateTypes: ["major"],
       semanticCommitType: "feat",
       commitMessagePrefix: "{{semanticCommitType}}({{semanticCommitScope}})!:",
