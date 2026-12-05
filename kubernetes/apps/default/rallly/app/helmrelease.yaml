@@ -35,7 +35,7 @@ spec:
               repository: docker.io/lukevella/rallly
               # NOTE: Docker Hub tags have NO "v" prefix (4.11.1), even though the
               # GitHub release is tagged v4.11.1. Renovate will bump this.
-              tag: 4.11.1
+              tag: 4.17.3
             env:
               TZ: America/New_York
               # Public URL. Rallly injects this at runtime (not baked at build), and it
