@@ -33,9 +33,6 @@ spec:
       - --crd-source-apiversion=externaldns.k8s.io/v1alpha1
       - --crd-source-kind=DNSEndpoint
       - --gateway-name=envoy-external
-      # TEMPORARY, remove after verifying the 1.24.0 rollout logs no deletions.
-      # Upstream's own playbook for the v0.22+ annotation-prefix change.
-      - --dry-run
     triggerLoopOnEvent: true
     policy: sync
     sources: ["crd", "gateway-httproute"]
