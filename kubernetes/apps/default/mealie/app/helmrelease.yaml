@@ -35,7 +35,7 @@ spec:
               # Pinned to match Phil's desktop instance (v3.13.1) so the first backup
               # restore is a clean same-version import (zero forward migrations). Bump
               # to a newer tag as a SEPARATE step AFTER the restore verifies clean.
-              tag: v3.13.1
+              tag: v3.32.0
             env:
               TZ: America/New_York
               # Public URL — used for the OIDC callback and notification links. Safe
