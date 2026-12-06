@@ -14,10 +14,24 @@ releases:
     chart: oci://ghcr.io/home-operations/charts-mirror/external-dns
     version: 1.24.0
 
-  - name: envoy-gateway
+  # CRDs ONLY, and deliberately NOT from gateway-helm: since v1.8.0 that chart ships zero
+  # CRDs, so leaving this entry pointed at it would bring a fresh bootstrap up with NO
+  # Gateway API CRDs at all. They live in a separate chart whose own defaults are all
+  # false, hence the explicit sets. The channel MUST stay `experimental`: tcproutes and
+  # udproutes still store v1alpha2, and six installed CRDs are experimental-only
+  # (tcproutes, tlsroutes, udproutes, xbackends, xbackendtrafficpolicies, xmeshes), so a
+  # standard-channel apply would prune experimental fields and drop served versions.
+  - name: envoy-gateway-crds
     namespace: network
-    chart: oci://mirror.gcr.io/envoyproxy/gateway-helm
-    version: v1.7.1
+    chart: oci://mirror.gcr.io/envoyproxy/gateway-crds-helm
+    version: v1.10.0
+    set:
+      - name: crds.gatewayAPI.enabled
+        value: true
+      - name: crds.gatewayAPI.channel
+        value: experimental
+      - name: crds.envoyGateway.enabled
+        value: true
 
   - name: kube-prometheus-stack
     namespace: observability

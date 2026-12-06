@@ -9,6 +9,21 @@ spec:
     name: envoy-gateway
   interval: 1h
   values:
+    # The Gateway API and gateway.envoyproxy.io CRDs are deliberately NOT managed by this
+    # chart. Since v1.8.0 gateway-helm ships ZERO CRDs (upstream: "chore: install crds
+    # separated" / "Use sub-chart for CRDs to reduce chart size") -- verified by rendering
+    # the published v1.10.0 chart, which emits 0 CustomResourceDefinitions. They come from
+    # the separate oci://mirror.gcr.io/envoyproxy/gateway-crds-helm chart and are applied
+    # out of band; see bootstrap/helmfile.d/00-crds.yaml and the envoy-gateway section of
+    # CLAUDE.md. Installed 2026-12-06: Gateway API bundle v1.6.1, channel experimental.
+    #
+    # This flag is upstream's documented setting for "these resources are managed outside
+    # this chart". It is load-bearing even though no ownership conflict exists today: the
+    # live CRDs carry only Flux labels and NO Helm ownership metadata, so the day a chart
+    # revision flips the CRD sub-toggles on, the upgrade would die with "invalid ownership
+    # metadata" -- and remediation would then roll the controller back onto migrated CRDs.
+    crds:
+      enabled: false
     global:
       imageRegistry: mirror.gcr.io
     config:

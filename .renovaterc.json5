@@ -122,6 +122,12 @@
       // NOT a gap, despite reading like one: /gateway-helm/ already covers envoy-gateway
       // (packageName mirror.gcr.io/envoyproxy/gateway-helm). The rule's name never says "envoy".
       // Don't "fix" it.
+      //
+      // /gateway-crds-helm/ IS a separate entry on purpose. "gateway-crds-helm" does not
+      // contain the substring "gateway-helm", so the line above does NOT match it -- and it
+      // is the Gateway API CRD bundle for the ingress that fronts every service, which must
+      // move in lockstep with the controller (v1.9+ requires bundle v1.6). Verified, not
+      // assumed: `grep -c gateway-helm` on the full packageName returns 0.
       description: "Never auto-merge cluster-critical components",
       matchPackageNames: [
         "/adguardhome/",
@@ -135,6 +141,7 @@
         "/external-dns/",
         "/flux-instance/",
         "/flux-operator/",
+        "/gateway-crds-helm/",
         "/gateway-helm/",
         "/k8s-gateway/",
         "/kube-prometheus-stack/",
