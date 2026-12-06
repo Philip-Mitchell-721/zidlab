@@ -117,6 +117,16 @@ spec:
         existingSecret: grafana-admin
         userKey: admin-user
         passwordKey: admin-password
+      # Grafana's PVC is RWO (longhorn) and the chart defaults to RollingUpdate, which
+      # DEADLOCKS on every image change: the new pod cannot attach the volume until the
+      # old one releases it, but with a single replica maxUnavailable computes to 0, so
+      # the old pod is never allowed to terminate. Deleting the old pod does not help --
+      # the old ReplicaSet immediately recreates it. Hit 2026-12-06 upgrading the chart
+      # 83.4.0 -> 83.7.0 (grafana subchart 11.6.0 -> 11.6.1), which wedged the rollout
+      # with "Multi-Attach error for volume ... already used by pod(s)". Recreate is what
+      # every other RWO single-writer controller in this repo uses.
+      deploymentStrategy:
+        type: Recreate
       persistence:
         enabled: true
         storageClassName: longhorn
