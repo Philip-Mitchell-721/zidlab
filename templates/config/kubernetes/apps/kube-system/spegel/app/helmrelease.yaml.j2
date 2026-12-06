@@ -13,11 +13,9 @@ spec:
     spegel:
       containerdSock: /run/containerd/containerd.sock
       containerdRegistryConfigPath: /etc/cri/conf.d/hosts
-    # service.registry.hostPort was REMOVED here, not forgotten. Chart 0.8.0 deleted that
-    # value ("Remove host port and only depend on prefer same node service", spegel#1313)
-    # and the chart ships no values.schema.json, so Helm silently accepts unknown keys --
-    # leaving it would have been invisible dead config that reconciles green. Mirror traffic
-    # now goes solely via the NodePort Service (chart default 30020, previously 30021).
+    service:
+      registry:
+        hostPort: 29999
     serviceMonitor:
       enabled: true
 #% endif %#

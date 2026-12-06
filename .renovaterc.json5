@@ -140,6 +140,24 @@
       dependencyDashboardApproval: true,
     },
     {
+      // spegel >= 0.8.0 requires containerd 2.2 or later. These Talos v1.12.6 nodes run
+      // containerd 2.1.6, so 0.8.2 exits immediately with
+      //   "containerd version 2.1.6 is too old, version 2.2 or later is required"
+      // PROVEN 2026-12-06, not inferred: the tag bump merged, the DaemonSet pod went
+      // CrashLoopBackOff on talos-2, and Flux rolled the release back to 0.6.0 on its own.
+      // Note the PR body carried NO release notes for the whole 0.6.0 -> 0.8.2 span, and
+      // this requirement is not in the chart's values or schema, so nothing short of
+      // running it surfaces the problem. containerd comes from the Talos image, which is
+      // not in this repo (cluster.yaml and talos/ are gitignored) and is itself gated by
+      // the talos-and-kubernetes group below -- so no chart bump can fix it. Re-check with
+      // `kubectl get nodes -o jsonpath='{.items[*].status.nodeInfo.containerRuntimeVersion}'`
+      // after a Talos upgrade. Dashboard approval rather than an allowedVersions ceiling so
+      // a genuinely compatible future release is never hidden (as with Kimai's MySQL).
+      description: "spegel needs containerd 2.2+, which this Talos version does not ship",
+      matchPackageNames: ["/spegel/"],
+      dependencyDashboardApproval: true,
+    },
+    {
       // authentik's upgrade docs: "Upgrades must follow the sequence of major releases; do
       // not skip directly from an older major version to the most recent version." From
       // 2026.5.5 the only majors are 2026.8 and 2026.11, so the path is 2026.5.5 ->
