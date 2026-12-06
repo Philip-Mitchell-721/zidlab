@@ -10,7 +10,14 @@
   ],
   dependencyDashboard: true,
   dependencyDashboardTitle: "Renovate Dashboard :robot:",
-  prConcurrentLimit: 10,
+  // Raised from 10 on 2026-12-06. The old value did not throttle noise, it STARVED the
+  // auto-merging queue: minor container updates need a human, un-merged ones occupy slots,
+  // and at 9 open PRs there was 1 slot left while ~40 updates (cilium, cert-manager,
+  // longhorn, immich, envoy-gateway, ~15 mise tools) sat in the dashboard's Rate-Limited
+  // section behind them. Patch-level security updates were being blocked by un-reviewed
+  // minors. The manual-merge classes are now capped separately below, so they cannot do
+  // that again. See the auto-merge section in CLAUDE.md.
+  prConcurrentLimit: 25,
   prHourlyLimit: 2,
   schedule: ["every weekend"],
   ignorePaths: ["**/*.sops.*"],
@@ -58,6 +65,32 @@
       description: "Auto-merge app container images (patch + digest only)",
       matchDatasources: ["docker"],
       matchUpdateTypes: ["patch", "digest"],
+      automerge: true,
+      automergeType: "pr",
+      minimumReleaseAge: "3 days",
+    },
+    {
+      // The cap that keeps the queue honest. prConcurrentLimit IS valid inside packageRules
+      // (confirmed against renovate-schema.json: definitions.packageRules.items.allOf[*]
+      // .properties -- note items.properties is empty and will fool you into thinking these
+      // are global-only). Minors and majors are the classes that require a human, so they
+      // get at most 5 of the 25 slots; the remaining 20 stay available for the patch/digest
+      // and github-action updates that auto-merge on their own.
+      description: "Cap the manual-merge classes so they cannot starve the auto-merging queue",
+      matchUpdateTypes: ["minor", "major"],
+      prConcurrentLimit: 5,
+    },
+    {
+      // mise pins only this machine's local toolchain -- mise is not even installed here,
+      // and nothing in mise.toml reaches the cluster: Flux's in-cluster version comes from
+      // the flux-instance HelmRelease, not from aqua:fluxcd/flux2. Before this rule the mise
+      // manager matched NO automerge rule at all, so ~15 queued tool bumps each needed a
+      // manual merge for no benefit. The cluster-affecting pins (talos, kubelet, kubectl)
+      // are unaffected: the talos-and-kubernetes group at the bottom of this file sets
+      // automerge:false + dependencyDashboardApproval and, being declared later, wins.
+      description: "Auto-merge mise tool updates (local toolchain only, never the cluster)",
+      matchManagers: ["mise"],
+      matchUpdateTypes: ["minor", "patch"],
       automerge: true,
       automergeType: "pr",
       minimumReleaseAge: "3 days",
