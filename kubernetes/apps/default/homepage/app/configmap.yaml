@@ -185,11 +185,6 @@ data:
             icon: mdi-boxing-glove-#e11d48
             href: https://sportarr.${SECRET_DOMAIN}
             description: Sports PVR (UFC)
-        - Wizarr:
-            icon: wizarr.png
-            href: https://wizarr.${SECRET_DOMAIN}
-            description: Plex invitations
-            # No Homepage widget type exists for Wizarr — link only.
 
     - Home:
         - Immich:

@@ -58,7 +58,7 @@ are all key material and the rendered Talos configs.
 **Applications** (~30 across `default`, `media`, and `network`):
 
 - **Media.** Plex/Jellyfin (on a separate box, see below), Sonarr, Radarr, Bazarr, Prowlarr,
-  SABnzbd, Seerr, Tautulli, Recyclarr, Audiobookshelf, Wizarr
+  SABnzbd, Seerr, Tautulli, Recyclarr, Audiobookshelf
 - **Home.** Immich (photos), Mealie (recipes), Actual (budgeting), Karakeep (bookmarks),
   Donetick (chores), Rallly (scheduling), LubeLogger (vehicles), Kimai (time tracking)
 - **Infrastructure.** AdGuard Home, ntfy + Apprise (notifications), Homepage (dashboard)
