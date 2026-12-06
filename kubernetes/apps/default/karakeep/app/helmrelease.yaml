@@ -20,7 +20,7 @@ spec:
           app:
             image:
               repository: ghcr.io/karakeep-app/karakeep
-              tag: 0.33.1
+              tag: 0.36.0
             env:
               TZ: America/New_York
               DATA_DIR: /data
@@ -72,7 +72,7 @@ spec:
               # is karakeep's own build of chromedp/headless-shell, the only browser
               # they now test against
               repository: ghcr.io/karakeep-app/karakeep-chrome
-              tag: 151.0.7922.47-r1
+              tag: 158.0.8127.88-r2
             # entrypoint run.sh already passes --no-sandbox and
             # --remote-debugging-address=0.0.0.0, and binds chrome on 9223 with socat
             # fronting 9222 — passing --remote-debugging-port here would collide with
@@ -95,15 +95,24 @@ spec:
                 memory: 256Mi
               limits:
                 memory: 1Gi
-      # --- Meilisearch: full-text index. Rebuildable from the DB, so the volume is
-      # replaceable — but it must not run two writers either. ---
+      # --- Meilisearch: full-text index, and PURE DERIVED DATA — verified 2026-12-06,
+      # not assumed. The bookmarks live in /data/db.db on the karakeep-data PVC; this
+      # volume is a separate PVC in a separate pod and holds only the index. karakeep
+      # owns it: the app exposes POST /jobs/trigger/reindex -> admin.reindexAllBookmarks,
+      # calls triggerSearchReindex(bookmarkId) on every write, and builds the index
+      # schema itself via configureIndex. So wiping /meili_data loses nothing permanent
+      # and is preferable to MEILI_UPGRADE_DB, which is non-atomic and one-way.
+      #
+      # The tag MUST match what the deployed karakeep pins (0.33.1 -> v1.41.0,
+      # 0.36.0 -> v1.55.0); never let Renovate move it alone. It must not run two
+      # writers either, hence Recreate. ---
       meilisearch:
         strategy: Recreate
         containers:
           app:
             image:
               repository: docker.io/getmeili/meilisearch
-              tag: v1.41.0
+              tag: v1.55.0
             env:
               TZ: America/New_York
               MEILI_NO_ANALYTICS: "true"
