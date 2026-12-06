@@ -99,6 +99,25 @@ sonarr:
         - name: HDTV-1080p
           max: 200
           preferred: 195
+        # The anime profile's fallback tiers must be capped too, or a piggyback post
+        # simply labelled 720p/480p walks straight through the 1080p cap. 200 is
+        # absurdly generous for these (a real 720p episode is ~1-2 GB, i.e. ~25-40
+        # MiB/min), so it cannot reject anything legitimate — it only catches payloads.
+        - name: WEBDL-720p
+          max: 200
+          preferred: 195
+        - name: WEBRip-720p
+          max: 200
+          preferred: 195
+        - name: HDTV-720p
+          max: 200
+          preferred: 195
+        - name: WEBDL-480p
+          max: 200
+          preferred: 195
+        - name: WEBRip-480p
+          max: 200
+          preferred: 195
 
     quality_profiles:
       # --- general TV ---
