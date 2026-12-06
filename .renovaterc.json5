@@ -96,19 +96,49 @@
       minimumReleaseAge: "3 days",
     },
     {
+      // The five entries marked (gap) were previously protected only BY ACCIDENT, which is
+      // why they are now named explicitly. Adding them changes nothing today -- it makes the
+      // protection survive a future config change. All packageNames below were verified with
+      // `renovate --platform=local --dry-run=extract`, not guessed, because matchPackageNames
+      // matches packageName and never depName.
+      //
+      //   longhorn / cloudnative-pg / csi-driver-smb (gap): datasource `helm`, and the only
+      //     container automerge rule is scoped matchDatasources:["docker"]. So they were safe
+      //     purely by non-match. TWO things would have exposed them instantly: a new automerge
+      //     rule without a datasource scope, or -- far likelier -- converting any of them to an
+      //     OCIRepository, since the `Process OCI dependencies` customManager matches any
+      //     `oci://` string and HARD-SETS datasourceTemplate:"docker". The day someone
+      //     modernises Longhorn's source it would silently flip into the docker datasource with
+      //     no name-based protection at all. These three own every PVC in the cluster, all four
+      //     CNPG Postgres clusters, and the SMB mounts for media + Immich.
+      //   adguardhome (gap): matches BOTH `adguard/adguardhome` and
+      //     `ghcr.io/bakito/adguardhome-sync` -- both are docker datasource (set inside
+      //     HelmRelease values, so /app-template/ gates only the CHART, never these tags), and a
+      //     minor-automerge rule would fire on them today. sync is 0.x and upstream has used a
+      //     "minor" there to disable TLS sync by default and to turn a non-conforming config into
+      //     a startup failure. Compounds the hard rule that sync must be >= v0.10.0 for AdGuard
+      //     1.0.x. This is house DNS; the replica serves 192.168.0.6:53.
+      //
+      // NOT a gap, despite reading like one: /gateway-helm/ already covers envoy-gateway
+      // (packageName mirror.gcr.io/envoyproxy/gateway-helm). The rule's name never says "envoy".
+      // Don't "fix" it.
       description: "Never auto-merge cluster-critical components",
       matchPackageNames: [
+        "/adguardhome/",
         "/app-template/",
         "/authentik/",
         "/cert-manager/",
         "/cilium/",
+        "/cloudnative-pg/",
         "/coredns/",
+        "/csi-driver-smb/",
         "/external-dns/",
         "/flux-instance/",
         "/flux-operator/",
         "/gateway-helm/",
         "/k8s-gateway/",
         "/kube-prometheus-stack/",
+        "/longhorn/",
         "/metrics-server/",
         "/reloader/",
         "/siderolabs/",
