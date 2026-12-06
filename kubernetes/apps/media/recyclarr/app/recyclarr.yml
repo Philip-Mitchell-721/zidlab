@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://schemas.recyclarr.dev/v8/config-schema.json
 #
-# TRaSH guide defaults, with exactly TWO deviations:
+# TRaSH guide defaults, with exactly THREE deviations:
 #
 #   1. No Blu-ray, anywhere. The TV template is WEB-only out of the box, but the
 #      movie and anime templates both allow Blu-ray (see the notes on each
@@ -9,6 +9,16 @@
 #      template allows stays allowed, in the template's own order.
 #   2. The anime profile scores "Dubs Only" 0 instead of -10000, because we watch
 #      English dubs and the guide's -10000 rejects dub-only releases outright.
+#   3. Sonarr's 1080p max file size is capped at 200 MiB/min instead of the guide's
+#      1000. TRaSH treats 1000 as "Unlimited" on purpose and lets Custom Formats pick
+#      quality — but Sonarr stores 1000 as NULL, so there was NO upper bound at all,
+#      and on 2026-12-05 that let a 26.79 GB "Slow Horses S06E01" through: a
+#      password-protected 125-volume split .7z holding the wanted 3.86 GB episode plus
+#      an unrelated 22.09 GB 4K movie in hidden dot-directories. Its replacement was
+#      29.38 GB, so it is a class of post, not a one-off. 200 MiB/min caps a 48-min
+#      episode at ~9.4 GB (the real episode was ~80 MiB/min, so 2.5x headroom) and
+#      scales with runtime, so a 6-episode season pack still gets ~56 GiB. See the
+#      SABnzbd/size-caps sections in CLAUDE.md for the full diagnosis.
 #
 # No format score, min score, or cutoff score is overridden anywhere else. Verify
 # with: recyclarr sync --preview, or the CF audit in docs/arr-stack-troubleshooting.md.
@@ -72,6 +82,23 @@ sonarr:
 
     quality_definition:
       type: anime  # see note 1 in the header
+      # Deviation 3. Sonarr v4 enforces size from a SINGLE GLOBAL definition table
+      # (AcceptableSizeSpecification -> _qualityDefinitionService.Get(quality)), so
+      # this necessarily applies to BOTH "Trash TV 1080p" and "Trash Anime 1080p" —
+      # there is no per-profile override until the v5 line moves it into the profile.
+      # Units are MiB/min despite the UI label. The budget is max * SUMMED runtime of
+      # every matched episode, which is why packs scale correctly. Min is left at the
+      # guide's 5 (that floor is why 'anime' is used at all — see note 1).
+      qualities:
+        - name: WEBDL-1080p
+          max: 200
+          preferred: 195
+        - name: WEBRip-1080p
+          max: 200
+          preferred: 195
+        - name: HDTV-1080p
+          max: 200
+          preferred: 195
 
     quality_profiles:
       # --- general TV ---
