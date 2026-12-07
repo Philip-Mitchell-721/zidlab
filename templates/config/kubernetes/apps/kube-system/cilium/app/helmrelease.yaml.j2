@@ -90,3 +90,15 @@ spec:
     socketLB:
       enabled: true
       hostNamespaceOnly: true
+    # Roll agents ONE node at a time. The chart default is maxUnavailable: 2, which on a
+    # 3-node cluster lets two thirds of the agents go down together - and the agent is the
+    # ONLY service-load-balancing datapath (kubeProxyReplacement: true) AND the only thing
+    # answering ARP for every LoadBalancer VIP (l2announcements: true): 192.168.0.3
+    # k8s-gateway DNS, .4 envoy-internal, .5 envoy-external, .6 adguard DNS. Two nodes
+    # between them normally hold three of those four leases, so the default risks dropping
+    # most of the cluster's ingress and internal DNS in a single step.
+    # NOTE: rollOutCiliumPods does NOT help here - it only annotates pods to cycle on a
+    # config change. The blast radius comes from the DaemonSet update strategy alone.
+    updateStrategy:
+      rollingUpdate:
+        maxUnavailable: 1
