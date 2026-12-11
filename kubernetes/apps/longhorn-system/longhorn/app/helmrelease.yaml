@@ -18,6 +18,11 @@ spec:
       defaultReplicaCount: 3
       # reclaim disk from orphaned replica data automatically (v1.10+ replacement for orphanAutoDeletion)
       orphanResourceAutoDeletion: replica-data
+    metrics:
+      serviceMonitor:
+        # Scrapes every longhorn-manager pod; each one reports only the volumes,
+        # disks and node it hosts, so all three are needed for the full picture.
+        enabled: true
     persistence:
       defaultClass: true
       defaultClassReplicaCount: 3
