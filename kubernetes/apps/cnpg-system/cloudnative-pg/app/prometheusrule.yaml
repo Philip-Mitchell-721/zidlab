@@ -1,0 +1,68 @@
+---
+# Alerts for the CloudNativePG databases. All four clusters are single-instance, so
+# "the primary is unhappy" means "that app is down" — there is no replica to fail
+# over to. Volume fullness is already covered by kube-prometheus-stack's
+# KubePersistentVolumeFillingUp, so it is not repeated here.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cnpg
+spec:
+  groups:
+    - name: cnpg
+      rules:
+        - alert: PostgresDown
+          # The instance manager is running but cannot query Postgres.
+          expr: max by (namespace, cnpg_cluster) (cnpg_collector_up) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Postgres {{ $labels.namespace }}/{{ $labels.cnpg_cluster }} is not answering"
+            description: "The CNPG exporter reports Postgres unreachable for 5 minutes. Every app on this database is down."
+
+        - alert: PostgresPodNotReady
+          # Catches the case the exporter can't: the pod itself gone or not Ready,
+          # so no metrics arrive at all. Relies on CNPG naming pods <cluster>-<n>,
+          # and every cluster here is named *-postgres.
+          expr: max by (namespace, pod) (kube_pod_status_ready{condition="true", pod=~".+-postgres-[0-9]+"}) == 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Postgres pod {{ $labels.namespace }}/{{ $labels.pod }} not Ready"
+            description: "The database pod has not been Ready for 10 minutes. These clusters are single-instance, so there is no failover."
+
+        - alert: PostgresConnectionsNearLimit
+          expr: |
+            sum by (namespace, cnpg_cluster) (cnpg_backends_total)
+              / on (namespace, cnpg_cluster)
+            max by (namespace, cnpg_cluster) (cnpg_pg_settings_setting{name="max_connections"})
+              > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres {{ $labels.namespace }}/{{ $labels.cnpg_cluster }} is using {{ $value | humanizePercentage }} of max_connections"
+            description: "At 100% new connections are refused and the app starts failing. Usually an app leaking connections."
+
+        - alert: PostgresLongRunningTransaction
+          # A transaction open for an hour holds back vacuum and bloats the DB.
+          expr: max by (namespace, cnpg_cluster, datname, application_name) (cnpg_backends_max_tx_duration_seconds) > 3600
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "A transaction on {{ $labels.namespace }}/{{ $labels.cnpg_cluster }} ({{ $labels.datname }}) has been open over an hour"
+            description: "Client {{ $labels.application_name }}. Long transactions block vacuum; the DB grows and slows until it ends."
+
+        - alert: PostgresXidWraparoundRisk
+          # Postgres stops accepting writes near 2^31 (~2.1e9). Autovacuum normally
+          # keeps this under ~200M, so 1e9 means vacuum has been failing for a long time.
+          expr: max by (namespace, cnpg_cluster, datname) (cnpg_pg_database_xid_age) > 1e9
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Transaction-ID age on {{ $labels.namespace }}/{{ $labels.cnpg_cluster }} ({{ $labels.datname }}) is high"
+            description: "XID age {{ $value | humanize }}. If it reaches ~2.1 billion Postgres refuses writes to protect itself. Vacuum is not keeping up."

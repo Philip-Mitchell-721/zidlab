@@ -1,0 +1,26 @@
+---
+# Scrapes every CloudNativePG Postgres instance in the cluster (authentik, immich,
+# mealie, rallly, and any added later). Hand-written because the Cluster CR's own
+# `spec.monitoring.enablePodMonitor` is deprecated in CNPG 1.30 ("will be removed in
+# an upcoming release ... create a PodMonitor manually").
+#
+# Each instance pod already serves metrics on its `metrics` port (9187) from the
+# instance manager, so enabling this restarts nothing.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: cnpg-instances
+spec:
+  namespaceSelector:
+    any: true
+  selector:
+    matchLabels:
+      cnpg.io/podRole: instance
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 60s
+      relabelings:
+        # Keep the cluster name as a label on every series, so queries and alerts
+        # can say "authentik-postgres" instead of a pod name.
+        - sourceLabels: [__meta_kubernetes_pod_label_cnpg_io_cluster]
+          targetLabel: cnpg_cluster

@@ -16,6 +16,7 @@ spec:
     # The chart ships the postgresql.cnpg.io CRDs; let it manage them.
     crds:
       create: true
-    # No Prometheus-operator CRDs installed yet — keep the operator's PodMonitor off.
+    # The operator's own metrics (reconcile errors, managed clusters). The database
+    # instances are scraped separately by ./podmonitor.yaml.
     monitoring:
-      podMonitorEnabled: false
+      podMonitorEnabled: true
