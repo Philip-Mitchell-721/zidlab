@@ -55,6 +55,17 @@ spec:
               matchers:
                 - severity = "info"
 
+            # The three SMB PVCs are all the desktop's Videos share, which sits
+            # at ~96% and flaps across the 15%-free warning line, sending a
+            # notification on every fire and resolve. Warning-only: the critical
+            # (<3% free) variant still pages, because that drive is also the
+            # desktop's system disk. Remove once space is freed or the NAS lands.
+            - receiver: "null"
+              matchers:
+                - alertname =~ "KubePersistentVolumeFillingUp|KubePersistentVolumeInodesFillingUp"
+                - persistentvolumeclaim =~ "media-data|immich-media|abs-library"
+                - severity = "warning"
+
         receivers:
           - name: "null"
 
