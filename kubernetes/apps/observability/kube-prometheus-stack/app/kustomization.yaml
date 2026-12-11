@@ -7,3 +7,14 @@ resources:
   - ./httproute.yaml
   - ./secret.sops.yaml
   - ./secret-oidc.sops.yaml
+# Grafana's dashboard sidecar loads any ConfigMap labelled grafana_dashboard=1.
+# Keep the JSON free of ${...} and $__ tokens: Flux postBuild substitution runs over
+# this folder and would silently blank them (so: fixed datasource uid, fixed [5m]).
+configMapGenerator:
+  - name: grafana-dashboard-zidlab-home
+    files:
+      - zidlab-home.json=./dashboards/zidlab-home.json
+    options:
+      disableNameSuffixHash: true
+      labels:
+        grafana_dashboard: "1"

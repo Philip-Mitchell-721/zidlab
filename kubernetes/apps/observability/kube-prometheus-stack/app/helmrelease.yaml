@@ -141,6 +141,10 @@ spec:
         server:
           # Grafana builds the OAuth redirect_uri from this — must match the Authentik provider.
           root_url: "https://grafana.${SECRET_DOMAIN}"
+        dashboards:
+          # The zidlab home dashboard (dashboards/zidlab-home.json, shipped as a ConfigMap)
+          # is what opens at grafana.<domain>. The sidecar writes it to this path.
+          default_home_dashboard_path: /tmp/dashboards/zidlab-home.json
         auth:
           # OIDC-only: hide the username/password form. The admin user from the
           # grafana-admin secret still works over API basic auth for recovery.
