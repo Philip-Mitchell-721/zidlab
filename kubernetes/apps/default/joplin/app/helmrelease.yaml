@@ -47,7 +47,8 @@ spec:
                     name: joplin-postgres-app
                     key: uri
               # --- Login via Authentik (SAML) ---
-              # Provider `joplin` (pk 11) + application `joplin`, bound to Village.
+              # Provider `joplin` (pk 11) + application `joplin`, bound to House
+              # (Phil via Admin, + Meghan), per Phil 2026-12-12.
               # Joplin reads exactly two attributes, `email` and `displayName`, which
               # come from two custom mappings ("zidlab Joplin: email"/"…: displayName")
               # because authentik's defaults use long URI attribute names.
