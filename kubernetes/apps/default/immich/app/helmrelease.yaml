@@ -32,7 +32,7 @@ spec:
           app:
             image:
               repository: ghcr.io/immich-app/immich-server
-              tag: v3.0.3
+              tag: v3.4.2
             env:
               TZ: America/New_York
               # --- Postgres (CNPG + VectorChord) ---
@@ -73,7 +73,7 @@ spec:
           app:
             image:
               repository: ghcr.io/immich-app/immich-machine-learning
-              tag: v3.0.3
+              tag: v3.4.2
             env:
               TZ: America/New_York
             probes:
