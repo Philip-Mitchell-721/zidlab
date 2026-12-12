@@ -75,9 +75,15 @@ spec:
                 enabled: true
                 custom: true
                 spec:
+                  # Joplin 404s any request whose Host doesn't match APP_BASE_URL
+                  # ("Invalid origin: http://<pod-ip>:22300"), so a bare kubelet probe
+                  # fails forever. Send the real hostname.
                   httpGet:
                     path: /api/ping
                     port: 22300
+                    httpHeaders:
+                      - name: Host
+                        value: joplin.${SECRET_DOMAIN}
                   initialDelaySeconds: 20
                   periodSeconds: 30
                   timeoutSeconds: 5
