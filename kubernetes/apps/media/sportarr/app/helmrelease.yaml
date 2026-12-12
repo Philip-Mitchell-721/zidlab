@@ -16,7 +16,7 @@ spec:
           app:
             image:
               repository: docker.io/sportarr/sportarr
-              tag: 4.1.12.1122
+              tag: 4.1.13.1123
             env:
               PUID: 1000
               PGID: 1000
