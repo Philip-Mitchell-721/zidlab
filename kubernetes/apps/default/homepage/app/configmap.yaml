@@ -234,6 +234,10 @@ data:
             description: Bookmarks
             # widget exists but needs an API key from Settings -> API Keys
             # -> HOMEPAGE_VAR_KARAKEEP_KEY; link-only for now
+        - Joplin:
+            icon: joplin.png
+            href: https://joplin.${SECRET_DOMAIN}
+            description: Notes sync server
         - Rallly:
             icon: rallly.png
             href: https://rallly.${SECRET_DOMAIN}

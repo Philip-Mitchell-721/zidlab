@@ -1,0 +1,21 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: joplin-postgres
+spec:
+  # Single primary, same trade-off as the sibling apps: Longhorn already keeps 3
+  # replicas of the volume, so CNPG replicas on top would only multiply storage.
+  instances: 1
+  storage:
+    # Joplin keeps notes AND attachments in Postgres (STORAGE_DRIVER defaults to
+    # Type=Database), so this grows with attached images/PDFs, not just text. 10Gi is
+    # generous for notes; CNPG can grow the PVC later if attachments pile up.
+    size: 10Gi
+    storageClass: longhorn
+  bootstrap:
+    initdb:
+      # CNPG generates `joplin-postgres-app` (username, password, dbname, host, port,
+      # uri). Joplin reads `uri` as POSTGRES_CONNECTION_STRING.
+      database: joplin
+      owner: joplin

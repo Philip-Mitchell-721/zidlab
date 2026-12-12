@@ -1,0 +1,117 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: joplin
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: joplin
+  interval: 1h
+  values:
+    controllers:
+      joplin:
+        # Joplin Server runs its DB migrations on boot (DB_AUTO_MIGRATION defaults to
+        # true). Recreate keeps a single pod doing that; there is no RWO volume, since
+        # all state, attachments included, lives in Postgres.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          wait-for-db:
+            image:
+              repository: busybox
+              tag: "1.38"
+            command:
+              - sh
+              - -c
+              - until nc -z joplin-postgres-rw 5432; do echo "waiting for joplin-postgres-rw:5432"; sleep 2; done
+        containers:
+          app:
+            image:
+              repository: docker.io/joplin/server
+              tag: 3.7.6
+            env:
+              TZ: America/New_York
+              APP_PORT: "22300"
+              # Must match the hostname below. With SAML on, API_BASE_URL has to equal
+              # APP_BASE_URL (authentik's Joplin integration guide), so set both.
+              APP_BASE_URL: https://joplin.${SECRET_DOMAIN}
+              API_BASE_URL: https://joplin.${SECRET_DOMAIN}
+              # TLS terminates at envoy, so the browser only ever sees https.
+              COOKIES_SECURE: "true"
+              DB_CLIENT: pg
+              POSTGRES_CONNECTION_STRING:
+                valueFrom:
+                  secretKeyRef:
+                    name: joplin-postgres-app
+                    key: uri
+              # --- Login via Authentik (SAML) ---
+              # Provider `joplin` (pk 11) + application `joplin`, bound to Village.
+              # Joplin reads exactly two attributes, `email` and `displayName`, which
+              # come from two custom mappings ("zidlab Joplin: email"/"…: displayName")
+              # because authentik's defaults use long URI attribute names.
+              # The first SAML login AUTO-CREATES an account (is_external=1, not admin).
+              # App SSO login: the browser does the Authentik login, then Joplin shows
+              # a 9-digit code (routes/api/login.ts, 'app-login') for the app to use.
+              SAML_ENABLED: "true"
+              SAML_IDP_CONFIG_FILE: /saml/idp.xml
+              SAML_SP_CONFIG_FILE: /saml/sp.xml
+              SAML_ORGANIZATION_DISPLAY_NAME: zidlab
+              # Kept ON for now so the built-in admin@localhost can still sign in and
+              # administer users. authentik's guide turns this off; do that once SSO
+              # is proven and the admin role is on an Authentik account instead.
+              # Joplin refuses SAML for an email owned by a LOCAL account, so the two
+              # can't collide.
+              LOCAL_AUTH_ENABLED: "true"
+              # No mailer: nothing here needs email, and sign-in notification failures
+              # are caught and logged by the server, not fatal.
+              MAILER_ENABLED: "false"
+            envFrom:
+              - secretRef:
+                  name: joplin-secret   # DEFAULT_ADMIN_PASSWORD (first boot only)
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/ping
+                    port: 22300
+                  initialDelaySeconds: 20
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness: *probe
+            resources:
+              requests:
+                cpu: 20m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+    service:
+      app:
+        ports:
+          http:
+            port: 22300
+    persistence:
+      saml:
+        type: configMap
+        name: joplin-saml
+        globalMounts:
+          - path: /saml
+            readOnly: true
+    route:
+      app:
+        # LAN-ONLY for now (envoy-internal), per Phil 2026-12-11: "don't make it
+        # external yet". The apps keep a full offline copy, so notes work anywhere and
+        # sync when back on home Wi-Fi. Going public = switch to envoy-external.
+        hostnames: ["joplin.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 22300

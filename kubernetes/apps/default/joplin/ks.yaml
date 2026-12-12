@@ -1,0 +1,24 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: joplin
+spec:
+  interval: 1h
+  path: ./kubernetes/apps/default/joplin/app
+  postBuild:
+    substituteFrom:
+      - name: cluster-secrets
+        kind: Secret
+  prune: true
+  # Same shape as rallly: the CNPG Cluster lives in this unit, so only the operator's
+  # CRDs must exist first. DB readiness is handled by the wait-for-db initContainer.
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: cnpg-system
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  targetNamespace: default
+  wait: false
