@@ -9,8 +9,15 @@ spec:
     name: homepage
   interval: 1h
   values:
+    # app-template 5.x creates a ServiceAccount named after the release by
+    # default and turns token automount off. rbac.yaml already owns the
+    # `homepage` SA (Helm can't adopt it), and the widgets need the token.
+    global:
+      createDefaultServiceAccount: false
     controllers:
       homepage:
+        pod:
+          automountServiceAccountToken: true
         annotations:
           # subPath configMap mounts don't hot-reload; bounce the pod when the
           # config or the API-key secret changes
