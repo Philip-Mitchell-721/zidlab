@@ -25,7 +25,7 @@ spec:
           app:
             image:
               repository: docker.io/luigi311/jellyplex-watched
-              tag: 8.5.3
+              tag: 9.1.0
             env:
               TZ: America/New_York
 
