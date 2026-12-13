@@ -1,0 +1,25 @@
+---
+# Longhorn 1.13 added networkPolicies.restrictInternalTraffic (default true), whose
+# chart-rendered `longhorn-manager` policy admits only Longhorn's own pods. That cut
+# Prometheus off from the manager's metrics on :9500 (TargetDown longhorn-backend).
+# NetworkPolicies are additive, so this one only re-admits the scrape.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: longhorn-manager-allow-prometheus
+spec:
+  podSelector:
+    matchLabels:
+      app: longhorn-manager
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: observability
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 9500
