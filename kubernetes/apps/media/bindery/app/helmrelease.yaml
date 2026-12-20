@@ -48,6 +48,10 @@ spec:
               BINDERY_OIDC_REDIRECT_BASE_URL: "https://bindery.${SECRET_DOMAIN}"
               # Authentik's Admin group is authoritative for Bindery's admin role.
               BINDERY_OIDC_ADMIN_GROUP: Admin
+              # SSO-only web login (Phil, 2026-12-20). OPDS reading apps still use HTTP Basic
+              # with a local account's username and password. To recover if Authentik is down,
+              # set this back to "true".
+              BINDERY_LOCAL_AUTH_ENABLED: "false"
             envFrom:
               - secretRef:
                   name: bindery-secret   # BINDERY_OIDC_AUTHENTIK_CLIENT_SECRET
