@@ -42,6 +42,10 @@ spec:
               # Binds the env client secret (bindery-secret) to this issuer, so an admin
               # cannot repoint the provider and receive the secret.
               BINDERY_OIDC_AUTHENTIK_ISSUER: "https://auth.${SECRET_DOMAIN}/application/o/bindery/"
+              # Pinned: Envoy sends X-Forwarded-Proto but not X-Forwarded-Host, so Bindery's
+              # auto-derive falls back to the Host header with an http scheme, and Authentik
+              # rejects the http callback.
+              BINDERY_OIDC_REDIRECT_BASE_URL: "https://bindery.${SECRET_DOMAIN}"
               # Authentik's Admin group is authoritative for Bindery's admin role.
               BINDERY_OIDC_ADMIN_GROUP: Admin
             envFrom:
