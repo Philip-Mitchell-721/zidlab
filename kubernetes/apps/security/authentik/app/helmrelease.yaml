@@ -41,6 +41,10 @@ spec:
           value: "10"
         - name: AUTHENTIK_EMAIL__FROM
           value: "authentik@${SECRET_DOMAIN}"
+        # Required from 2026.11: authentik will not start without a base URL. Set here
+        # (2026.8 introduced it) so the setting is populated before the 2026.11 hop.
+        - name: AUTHENTIK_WEB__BASE_URL
+          value: "https://auth.${SECRET_DOMAIN}"
       envFrom:
         - secretRef:
             name: authentik-secret
