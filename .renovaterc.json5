@@ -22,7 +22,12 @@
   // weekend, so 2 PRs per run left ~16 updates rate-limited for weeks. The concurrency caps
   // above (25 total, 5 manual-merge) are the real guard against PR floods.
   prHourlyLimit: 10,
-  schedule: ["every weekend"],
+  // Nightly 2:00-4:59 AM Eastern (changed from "every weekend" on 2026-12-20, when the
+  // homelab and its users are busiest). automergeSchedule matches it, so auto-merges, which
+  // are deploys via Flux, also land overnight instead of whenever Mend happens to run.
+  timezone: "America/New_York",
+  schedule: ["* 2-4 * * *"],
+  automergeSchedule: ["* 2-4 * * *"],
   ignorePaths: ["**/*.sops.*"],
   flux: {
     managerFilePatterns: ["/(^|/)kubernetes/.+\\.ya?ml(?:\\.j2)?$/"],
