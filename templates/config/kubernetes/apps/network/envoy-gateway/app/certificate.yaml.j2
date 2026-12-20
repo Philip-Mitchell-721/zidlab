@@ -13,6 +13,9 @@ spec:
     kind: ClusterIssuer
   privateKey:
     algorithm: ECDSA
+    # Pinned to P-256 explicitly: cert-manager 1.22 changed the implicit ECDSA
+    # default to P-384. 256 matches the key already issued, so this causes no reissue.
+    size: 256
   secretName: "${SECRET_DOMAIN/./-}-production-tls"
   usages:
     - digital signature
