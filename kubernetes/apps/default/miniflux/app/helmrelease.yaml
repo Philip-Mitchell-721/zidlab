@@ -39,13 +39,6 @@ spec:
                     name: miniflux-postgres-app
                     key: uri
               RUN_MIGRATIONS: "1"
-              # Phil's window: every entry, read or not, goes 30 days after import.
-              # Read entries are NOT hidden-then-deleted early (defaults are 60 read /
-              # 180 unread, counted from created_at = import time). Starred entries are
-              # never archived. Pairs with the per-user block rule
-              # EntryDate=max-age:30d, which stops older items being imported at all.
-              CLEANUP_ARCHIVE_READ_DAYS: "30"
-              CLEANUP_ARCHIVE_UNREAD_DAYS: "30"
               # --- Login via Authentik (OIDC), provider `Miniflux` (pk 12) ---
               # Application `miniflux` is bound to Admin (Phil only) for now: it is a
               # personal reader. Rebind to Village/House in Authentik to widen it.
