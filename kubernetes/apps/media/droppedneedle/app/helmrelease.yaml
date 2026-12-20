@@ -17,7 +17,7 @@ spec:
           app:
             image:
               repository: docker.io/droppedneedle/droppedneedle
-              tag: v2.15.0
+              tag: v3.4.0
             env:
               PUID: 1000
               PGID: 1000
@@ -26,6 +26,10 @@ spec:
               UMASK: "002"
               PORT: &port 8688
               TZ: America/New_York
+              # v3 only honours X-Forwarded-* from listed proxies, and rejects UI writes
+              # ("403 Origin not allowed") when it cannot tell it is served over https.
+              # Envoy reaches the pod from the pod network.
+              TRUSTED_PROXY_IPS: "10.42.0.0/16"
             probes:
               liveness: &probes
                 enabled: true
