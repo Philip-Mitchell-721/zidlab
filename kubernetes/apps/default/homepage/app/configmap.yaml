@@ -238,6 +238,10 @@ data:
             icon: joplin.png
             href: https://joplin.${SECRET_DOMAIN}
             description: Notes sync server
+        - Miniflux:
+            icon: miniflux.png
+            href: https://miniflux.${SECRET_DOMAIN}
+            description: RSS feed reader
         - Rallly:
             icon: rallly.png
             href: https://rallly.${SECRET_DOMAIN}

@@ -1,0 +1,103 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: miniflux
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: miniflux
+  interval: 1h
+  values:
+    controllers:
+      miniflux:
+        # Miniflux runs its DB migrations on boot (RUN_MIGRATIONS=1). Recreate keeps a
+        # single pod doing that. No volume: all state lives in Postgres.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          wait-for-db:
+            image:
+              repository: busybox
+              tag: "1.38"
+            command:
+              - sh
+              - -c
+              - until nc -z miniflux-postgres-rw 5432; do echo "waiting for miniflux-postgres-rw:5432"; sleep 2; done
+        containers:
+          app:
+            image:
+              repository: ghcr.io/miniflux/miniflux
+              tag: 2.3.6
+            env:
+              TZ: America/New_York
+              BASE_URL: https://miniflux.${SECRET_DOMAIN}
+              DATABASE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: miniflux-postgres-app
+                    key: uri
+              RUN_MIGRATIONS: "1"
+              # --- Login via Authentik (OIDC), provider `Miniflux` (pk 12) ---
+              # Application `miniflux` is bound to Admin (Phil only) for now: it is a
+              # personal reader. Rebind to Village/House in Authentik to widen it.
+              # Miniflux appends /.well-known/openid-configuration itself.
+              OAUTH2_PROVIDER: oidc
+              OAUTH2_OIDC_PROVIDER_NAME: Authentik
+              OAUTH2_OIDC_DISCOVERY_ENDPOINT: https://auth.${SECRET_DOMAIN}/application/o/miniflux/
+              OAUTH2_REDIRECT_URL: https://miniflux.${SECRET_DOMAIN}/oauth2/oidc/callback
+              OAUTH2_USER_CREATION: "1"
+              # Admin role follows Authentik's `groups` claim (direct groups; akadmin
+              # is directly in Admin).
+              OAUTH2_GROUP_CLAIM: groups
+              OAUTH2_ADMIN_GROUP: Admin
+              # OIDC-only: no local admin is created (no CREATE_ADMIN), so the
+              # password form would have nobody to log in as anyway.
+              DISABLE_LOCAL_AUTH: "1"
+              # The Karakeep "Save" integration calls karakeep-app over the cluster
+              # network (10.43.x). Miniflux refuses private addresses for integrations
+              # unless this is set. Feed fetching stays public-only
+              # (FETCHER_ALLOW_PRIVATE_NETWORKS unset).
+              INTEGRATION_ALLOW_PRIVATE_NETWORKS: "1"
+              # envoy sets X-Forwarded-For/Proto; trust them from pod IPs only.
+              TRUSTED_REVERSE_PROXY_NETWORKS: 10.42.0.0/16
+            envFrom:
+              - secretRef:
+                  name: miniflux-secret   # OAUTH2_CLIENT_ID + OAUTH2_CLIENT_SECRET
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /healthcheck
+                    port: 8080
+                  initialDelaySeconds: 10
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness: *probe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    service:
+      app:
+        ports:
+          http:
+            port: 8080
+    route:
+      app:
+        # LAN-only, like joplin and ntfy.
+        hostnames: ["miniflux.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 8080

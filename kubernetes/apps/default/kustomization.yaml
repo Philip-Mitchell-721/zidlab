@@ -21,5 +21,6 @@ resources:
   - ./kimai/ks.yaml
   - ./lubelogger/ks.yaml
   - ./mealie/ks.yaml
+  - ./miniflux/ks.yaml
   - ./ntfy/ks.yaml
   - ./rallly/ks.yaml

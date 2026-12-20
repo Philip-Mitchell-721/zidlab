@@ -1,0 +1,19 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: miniflux-postgres
+spec:
+  # Single primary, same trade-off as the sibling apps: Longhorn already keeps 3
+  # replicas of the volume.
+  instances: 1
+  storage:
+    # Feed entries only. Read entries are archived after CLEANUP_ARCHIVE_READ_DAYS
+    # (60 by default); starred ones are kept. Small.
+    size: 5Gi
+    storageClass: longhorn
+  bootstrap:
+    initdb:
+      # CNPG generates `miniflux-postgres-app`; its `uri` key is DATABASE_URL.
+      database: miniflux
+      owner: miniflux
