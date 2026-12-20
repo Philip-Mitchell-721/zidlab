@@ -18,7 +18,10 @@
   // minors. The manual-merge classes are now capped separately below, so they cannot do
   // that again. See the auto-merge section in CLAUDE.md.
   prConcurrentLimit: 25,
-  prHourlyLimit: 2,
+  // Raised from 2 on 2026-12-20. Mend's free plan runs this repo only a few times per
+  // weekend, so 2 PRs per run left ~16 updates rate-limited for weeks. The concurrency caps
+  // above (25 total, 5 manual-merge) are the real guard against PR floods.
+  prHourlyLimit: 10,
   schedule: ["every weekend"],
   ignorePaths: ["**/*.sops.*"],
   flux: {
