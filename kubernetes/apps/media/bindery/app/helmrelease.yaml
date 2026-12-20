@@ -38,6 +38,15 @@ spec:
               BINDERY_TRUSTED_PROXY: 10.42.0.0/16
               # anonymous usage ping — off for a private homelab
               BINDERY_TELEMETRY_DISABLED: "true"
+              # --- Authentik SSO (provider "authentik"; added in Settings > Security) ---
+              # Binds the env client secret (bindery-secret) to this issuer, so an admin
+              # cannot repoint the provider and receive the secret.
+              BINDERY_OIDC_AUTHENTIK_ISSUER: "https://auth.${SECRET_DOMAIN}/application/o/bindery/"
+              # Authentik's Admin group is authoritative for Bindery's admin role.
+              BINDERY_OIDC_ADMIN_GROUP: Admin
+            envFrom:
+              - secretRef:
+                  name: bindery-secret   # BINDERY_OIDC_AUTHENTIK_CLIENT_SECRET
             # no documented health endpoint, so probe the socket rather than
             # guessing at a path that may not exist
             probes:
