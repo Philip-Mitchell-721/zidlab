@@ -22,7 +22,7 @@ spec:
           app:
             image:
               repository: ghcr.io/recyclarr/recyclarr
-              tag: 9.1.0
+              tag: 9.2.0
             # v9 is a server; `args` go through the image entrypoint, which starts an
             # ephemeral server for a one-shot run. A `command` bypasses it and the CLI
             # then fails with "Unable to reach the Recyclarr server (127.0.0.1:7982)".
