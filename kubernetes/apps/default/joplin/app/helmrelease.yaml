@@ -30,7 +30,7 @@ spec:
           app:
             image:
               repository: docker.io/joplin/server
-              tag: 3.7.6
+              tag: 3.8.1
             env:
               TZ: America/New_York
               APP_PORT: "22300"
