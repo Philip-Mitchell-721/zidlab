@@ -4,5 +4,5 @@ kind: Kustomization
 resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
-  - ./pvc.yaml
+  - ./cluster.yaml
   - ./secret.sops.yaml

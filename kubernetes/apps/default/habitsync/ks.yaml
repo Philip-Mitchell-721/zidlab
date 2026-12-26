@@ -11,6 +11,9 @@ spec:
       - name: cluster-secrets
         kind: Secret
   prune: true
+  dependsOn:
+    - name: cloudnative-pg
+      namespace: cnpg-system
   sourceRef:
     kind: GitRepository
     name: flux-system

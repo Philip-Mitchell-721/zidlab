@@ -11,8 +11,20 @@ spec:
   values:
     controllers:
       habitsync:
-        # H2 holds a file lock on /data — never run two pods at once
+        # one writer at a time against the scheduler tables (Quartz)
         strategy: Recreate
+        pod:
+          annotations:
+            reloader.stakater.com/auto: "true"
+        initContainers:
+          wait-for-db:
+            image:
+              repository: busybox
+              tag: "1.38"
+            command:
+              - sh
+              - -c
+              - until nc -z habitsync-postgres-rw 5432; do echo "waiting for habitsync-postgres-rw:5432"; sleep 2; done
         containers:
           app:
             image:
@@ -35,6 +47,24 @@ spec:
               # The H2 web console ships enabled at /h2-console; nothing needs it.
               SPRING_H2_CONSOLE_ENABLED: "false"
               TRACKER_FIRSTDAYOFWEEK: MONDAY
+              # Postgres (CNPG), never the bundled H2 file database: H2 lost every
+              # write from the first pod on 2026-12-26, cause not reproduced.
+              SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+              SPRING_DATASOURCE_URL:
+                valueFrom:
+                  secretKeyRef:
+                    name: habitsync-postgres-app
+                    key: jdbc-uri
+              SPRING_DATASOURCE_USERNAME:
+                valueFrom:
+                  secretKeyRef:
+                    name: habitsync-postgres-app
+                    key: username
+              SPRING_DATASOURCE_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: habitsync-postgres-app
+                    key: password
               TRACKER_DATEFORMAT_TEMPLATE: MM/DD
             envFrom:
               # JWT_SECRET: keeps app sessions valid across restarts
@@ -74,8 +104,10 @@ spec:
           http:
             port: 6842
     persistence:
+      # The entrypoint chowns /data and exits if it is missing; all real data is
+      # in Postgres, so a scratch dir is enough.
       data:
-        existingClaim: habitsync-data
+        type: emptyDir
         globalMounts:
           - path: /data
     route:

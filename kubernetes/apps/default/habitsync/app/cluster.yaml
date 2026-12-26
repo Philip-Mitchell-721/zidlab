@@ -1,0 +1,18 @@
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: habitsync-postgres
+spec:
+  # Single primary, same trade-off as the sibling apps: Longhorn already keeps 3
+  # replicas of the volume, so CNPG replicas on top would only multiply storage.
+  instances: 1
+  storage:
+    size: 2Gi
+    storageClass: longhorn
+  bootstrap:
+    initdb:
+      # CNPG generates `habitsync-postgres-app` (username, password, dbname, host,
+      # port, uri, jdbc-uri). HabitSync is Spring Boot, so it takes the JDBC form.
+      database: habitsync
+      owner: habitsync
