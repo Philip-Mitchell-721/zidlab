@@ -1,0 +1,13 @@
+---
+# HabitSync's /data dir: the H2 database file (habittracker-db.mv.db).
+# Small and precious — replicated Longhorn block, single writer (H2 locks the file).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: habitsync-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi

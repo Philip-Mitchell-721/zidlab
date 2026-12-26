@@ -233,6 +233,11 @@ data:
             href: https://habits.${SECRET_DOMAIN}
             description: Daily habit tracker
             # No Homepage widget exists for Beaver Habit — link only.
+        - HabitSync:
+            icon: mdi-account-group
+            href: https://habitsync.${SECRET_DOMAIN}
+            description: Shared habit tracker (Authentik login)
+            # No Homepage widget exists for HabitSync — link only.
         - Karakeep:
             icon: karakeep.png
             href: https://karakeep.${SECRET_DOMAIN}

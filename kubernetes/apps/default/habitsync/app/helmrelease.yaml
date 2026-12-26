@@ -1,0 +1,92 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: habitsync
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: habitsync
+  interval: 1h
+  values:
+    controllers:
+      habitsync:
+        # H2 holds a file lock on /data — never run two pods at once
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/jofoerster/habitsync
+              tag: 0.19.3
+            # The entrypoint starts as root only to chown /data, then drops to
+            # PUID/PGID (6842) via su-exec, so no runAsUser here.
+            env:
+              TZ: America/New_York
+              BASE_URL: https://habitsync.${SECRET_DOMAIN}
+              # Authentik provider "HabitSync" (public client, PKCE). The URL must
+              # match the token's `iss` EXACTLY, and authentik's per-provider issuer
+              # ends in a slash, so keep the trailing slash (upstream docs say drop
+              # it; that is for other IdPs). The client id is not a secret.
+              APP_SECURITY_ISSUERS_AUTHENTIK_URL: https://auth.${SECRET_DOMAIN}/application/o/habitsync/
+              APP_SECURITY_ISSUERS_AUTHENTIK_CLIENT-ID: 560bef2bffc9e04103e026c60660264c20a3fb4c
+              # Authentik's app binding (Village) is the gate. With confirmation on,
+              # the FIRST account would wait for an approver who does not exist.
+              APP_SECURITY_ISSUERS_AUTHENTIK_NEEDS-CONFIRMATION: "false"
+              # The H2 web console ships enabled at /h2-console; nothing needs it.
+              SPRING_H2_CONSOLE_ENABLED: "false"
+              TRACKER_FIRSTDAYOFWEEK: MONDAY
+              TRACKER_DATEFORMAT_TEMPLATE: MM/DD
+            envFrom:
+              # JWT_SECRET: keeps app sessions valid across restarts
+              - secretRef:
+                  name: habitsync-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /actuator/health
+                    port: 6842
+                  initialDelaySeconds: 60
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                <<: *probe
+                spec:
+                  httpGet:
+                    path: /actuator/health
+                    port: 6842
+                  initialDelaySeconds: 20
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+            resources:
+              requests:
+                cpu: 25m
+                memory: 384Mi
+              limits:
+                memory: 1Gi
+    service:
+      app:
+        ports:
+          http:
+            port: 6842
+    persistence:
+      data:
+        existingClaim: habitsync-data
+        globalMounts:
+          - path: /data
+    route:
+      app:
+        # LAN-only (envoy-internal); reachable off-site through Tailscale.
+        hostnames: ["habitsync.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 6842
