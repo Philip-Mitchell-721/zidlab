@@ -1,0 +1,13 @@
+---
+# Beaver Habit's /app/.user dir: habits.db (SQLite) + NiceGUI session storage.
+# Tiny and precious — replicated Longhorn block, single writer.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: beaverhabits-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 1Gi

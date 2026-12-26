@@ -1,0 +1,77 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: beaverhabits
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: beaverhabits
+  interval: 1h
+  values:
+    controllers:
+      beaverhabits:
+        # single writer to the RWO SQLite volume — never run two pods at once
+        strategy: Recreate
+        pod:
+          securityContext:
+            # the image runs as nobody (65534); fsGroup makes the PVC writable
+            runAsUser: 65534
+            runAsGroup: 65534
+            fsGroup: 65534
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          app:
+            image:
+              repository: daya0576/beaverhabits
+              tag: 0.11.1
+            env:
+              TZ: America/New_York
+              TIME_ZONE: America/New_York
+              # SQLite at /app/.user/habits.db
+              HABITS_STORAGE: DATABASE
+              # Phil only, for now. Raise to add accounts (e.g. Meghan); the
+              # sign-up page closes once this many users exist.
+              MAX_USER_COUNT: "1"
+              NICEGUI_SESSION_HTTPS_ONLY: "true"
+              ENABLE_IOS_STANDALONE: "true"
+              INDEX_SHOW_HABIT_STREAK: "true"
+              INDEX_HABIT_DATE_COLUMNS: "7"
+            envFrom:
+              # NICEGUI_STORAGE_SECRET, JWT_SECRET, RESET_PASSWORD_TOKEN_SECRET.
+              # The image defaults these to "dev"/"SECRET", so they must be set.
+              - secretRef:
+                  name: beaverhabits-secret
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            resources:
+              requests:
+                cpu: 10m
+                memory: 128Mi
+              limits:
+                memory: 512Mi
+    service:
+      app:
+        ports:
+          http:
+            port: 8080
+    persistence:
+      data:
+        existingClaim: beaverhabits-data
+        globalMounts:
+          - path: /app/.user
+    route:
+      app:
+        # LAN-only (envoy-internal); reachable off-site through Tailscale.
+        hostnames: ["habits.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 8080
