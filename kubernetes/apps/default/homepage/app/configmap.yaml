@@ -228,15 +228,10 @@ data:
             href: https://donetick.${SECRET_DOMAIN}
             description: Chores & tasks
             # No Homepage widget exists for Donetick — link only.
-        - Beaver Habit:
+        - HabitSync:
             icon: mdi-calendar-check
             href: https://habits.${SECRET_DOMAIN}
-            description: Daily habit tracker
-            # No Homepage widget exists for Beaver Habit — link only.
-        - HabitSync:
-            icon: mdi-account-group
-            href: https://habitsync.${SECRET_DOMAIN}
-            description: Shared habit tracker (Authentik login)
+            description: Habit tracker
             # No Homepage widget exists for HabitSync — link only.
         - Karakeep:
             icon: karakeep.png

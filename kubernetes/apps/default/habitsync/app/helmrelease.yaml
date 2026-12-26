@@ -22,7 +22,7 @@ spec:
             # PUID/PGID (6842) via su-exec, so no runAsUser here.
             env:
               TZ: America/New_York
-              BASE_URL: https://habitsync.${SECRET_DOMAIN}
+              BASE_URL: https://habits.${SECRET_DOMAIN}
               # Authentik provider "HabitSync" (public client, PKCE). The URL must
               # match the token's `iss` EXACTLY, and authentik's per-provider issuer
               # ends in a slash, so keep the trailing slash (upstream docs say drop
@@ -81,7 +81,7 @@ spec:
     route:
       app:
         # LAN-only (envoy-internal); reachable off-site through Tailscale.
-        hostnames: ["habitsync.${SECRET_DOMAIN}"]
+        hostnames: ["habits.${SECRET_DOMAIN}"]
         parentRefs:
           - name: envoy-internal
             namespace: network
