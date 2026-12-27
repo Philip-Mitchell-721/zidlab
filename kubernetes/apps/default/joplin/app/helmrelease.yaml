@@ -38,8 +38,12 @@ spec:
               # APP_BASE_URL (authentik's Joplin integration guide), so set both.
               APP_BASE_URL: https://joplin.${SECRET_DOMAIN}
               API_BASE_URL: https://joplin.${SECRET_DOMAIN}
-              # TLS terminates at envoy, so the browser only ever sees https.
-              COOKIES_SECURE: "true"
+              # Must stay "false". TLS terminates at envoy, so Joplin sees plain
+              # HTTP, and Koa (no app.proxy, no Joplin setting for it) refuses to
+              # set a Secure cookie on it: web SAML login then fails with "Cannot
+              # send secure cookie over unencrypted connection". The browser still
+              # only reaches it over https.
+              COOKIES_SECURE: "false"
               DB_CLIENT: pg
               POSTGRES_CONNECTION_STRING:
                 valueFrom:
