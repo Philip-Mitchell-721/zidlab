@@ -64,6 +64,12 @@ spec:
               # auto-bounce straight to Authentik.
               OIDC_AUTO_REDIRECT: "false"
               OIDC_SIGNUP_ENABLED: "true"
+              # Where a first-time OIDC user lands. Both names must exist in Mealie
+              # (they are created in its DB, not here), or signup fails silently.
+              # "Unassigned" is a holding household: move people to their real one
+              # in Admin > Users. Pre-created users are matched by email and skip it.
+              DEFAULT_GROUP: Home
+              DEFAULT_HOUSEHOLD: Unassigned
               # Access control lives in AUTHENTIK: the "village" group is bound to the
               # Mealie application, so anyone in village/house/me can log in and nobody
               # else reaches it — no in-app group gating needed here.
