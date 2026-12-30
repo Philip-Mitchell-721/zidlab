@@ -6,6 +6,7 @@ resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./secret.sops.yaml
+  - ./secret-cli.sops.yaml
 configMapGenerator:
   # SAML metadata for the Authentik login. idp.xml is Authentik's own metadata for the
   # `joplin` SAML provider (pk 11), downloaded verbatim from
