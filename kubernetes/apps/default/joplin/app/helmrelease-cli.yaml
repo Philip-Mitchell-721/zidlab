@@ -23,6 +23,13 @@ spec:
         annotations:
           reloader.stakater.com/auto: "true"
         pod:
+          # Cluster DNS can't resolve the LAN-only hostname (ENOTFOUND), and Joplin rejects
+          # requests whose Host isn't APP_BASE_URL, so the in-cluster Service won't do.
+          # Pin the name to envoy-internal's VIP (lbipam.cilium.io/ips: 192.168.0.4), which
+          # keeps the real hostname and TLS.
+          hostAliases:
+            - ip: 192.168.0.4
+              hostnames: ["joplin.${SECRET_DOMAIN}"]
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000
