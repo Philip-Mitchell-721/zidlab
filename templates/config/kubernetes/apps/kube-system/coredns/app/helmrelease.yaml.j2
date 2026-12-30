@@ -20,6 +20,23 @@ spec:
       clusterIP: "#{ cluster_svc_cidr | nthhost(10) }#"
     replicaCount: 2
     servers:
+      # Our own domain goes to k8s-gateway (its pinned LB VIP), exactly as the N100's
+      # AdGuard does for LAN devices. Without this, pods asked the nodes' upstream
+      # (Cloudflare 1.1.1.1): LAN-only hostnames were ENOTFOUND and public ones looped
+      # out through Cloudflare. Added 2026-12-29.
+      - zones:
+          - zone: ${SECRET_DOMAIN}
+            scheme: dns://
+        port: 53
+        plugins:
+          - name: errors
+          - name: forward
+            parameters: . #{ cluster_dns_gateway_addr }#
+          - name: cache
+            parameters: 30
+          - name: log
+            configBlock: |-
+              class error
       - zones:
           - zone: .
             scheme: dns://
