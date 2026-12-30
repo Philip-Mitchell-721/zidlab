@@ -1,0 +1,13 @@
+---
+# The headless Joplin client's profile (SQLite + synced copy of the notes) and its npm
+# install of the Joplin terminal app. Rebuildable: everything re-syncs from Joplin Server.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: joplin-cli-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi

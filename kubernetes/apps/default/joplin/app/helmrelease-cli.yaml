@@ -1,0 +1,69 @@
+---
+# Headless Joplin client that gives Claude a note API (Joplin Server itself has none).
+# Signs in with a Joplin Server application password (see secret-cli.sops.yaml), holds a
+# full synced copy of Phil's notes on its own volume, and serves the Joplin Data API on
+# 127.0.0.1:41184 inside the pod only: no Service, no route. Use it with
+#   kubectl -n default exec deploy/joplin-cli -- node -e 'fetch("http://127.0.0.1:41184/ping")...'
+# passing the API token from the pod's env (JOPLIN_API_TOKEN) as ?token=.
+# The script is in cli/joplin-cli.sh (ConfigMap joplin-cli-script).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: joplin-cli
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: joplin
+  interval: 1h
+  values:
+    controllers:
+      joplin-cli:
+        # Single writer on an RWO volume: Recreate, or an image change deadlocks.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        pod:
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            fsGroupChangePolicy: OnRootMismatch
+        containers:
+          app:
+            image:
+              repository: docker.io/library/node
+              tag: 22-bookworm-slim
+            command: ["/bin/sh", "/scripts/joplin-cli.sh"]
+            env:
+              TZ: America/New_York
+              JOPLIN_URL: https://joplin.${SECRET_DOMAIN}
+              JOPLIN_CLI_VERSION: 3.7.1
+              JOPLIN_SYNC_INTERVAL: "300"
+              NODE_ENV: production
+            envFrom:
+              - secretRef:
+                  name: joplin-cli-secret
+            probes:
+              liveness:
+                enabled: false
+              readiness:
+                enabled: false
+              startup:
+                enabled: false
+            resources:
+              requests:
+                cpu: 10m
+                memory: 192Mi
+              limits:
+                memory: 1Gi
+    persistence:
+      data:
+        existingClaim: joplin-cli-data
+        globalMounts:
+          - path: /data
+      scripts:
+        type: configMap
+        name: joplin-cli-script
+        globalMounts:
+          - path: /scripts
+            readOnly: true

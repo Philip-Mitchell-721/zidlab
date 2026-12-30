@@ -7,6 +7,8 @@ resources:
   - ./helmrelease.yaml
   - ./secret.sops.yaml
   - ./secret-cli.sops.yaml
+  - ./pvc-cli.yaml
+  - ./helmrelease-cli.yaml
 configMapGenerator:
   # SAML metadata for the Authentik login. idp.xml is Authentik's own metadata for the
   # `joplin` SAML provider (pk 11), downloaded verbatim from
@@ -17,5 +19,13 @@ configMapGenerator:
     files:
       - ./saml/idp.xml
       - ./saml/sp.xml
+  # Startup script for the headless Joplin client (helmrelease-cli.yaml). Flux's postBuild
+  # substitution is turned off for this ConfigMap only, so the shell's ${VAR} survives.
+  - name: joplin-cli-script
+    files:
+      - ./cli/joplin-cli.sh
+    options:
+      annotations:
+        kustomize.toolkit.fluxcd.io/substitute: disabled
 generatorOptions:
   disableNameSuffixHash: true
