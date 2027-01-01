@@ -1,0 +1,110 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grimmory
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: grimmory
+  interval: 1h
+  values:
+    controllers:
+      grimmory:
+        # Single writer to the RWO /app/data volume.
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        initContainers:
+          wait-for-db:
+            image:
+              repository: busybox
+              tag: "1.38"
+            command:
+              - sh
+              - -c
+              - until nc -z grimmory-mariadb 3306; do echo "waiting for grimmory-mariadb:3306"; sleep 2; done
+        containers:
+          app:
+            image:
+              repository: ghcr.io/grimmory-tools/grimmory
+              tag: v3.7.0
+            # No securityContext: the image's entrypoint starts as root, creates its
+            # user, chowns /app/data + /bookdrop and then su-exec's to USER_ID:GROUP_ID.
+            env:
+              TZ: America/New_York
+              USER_ID: "1000"
+              GROUP_ID: "1000"
+              DATABASE_URL: jdbc:mariadb://grimmory-mariadb:3306/grimmory
+              DATABASE_USERNAME: grimmory
+              DATABASE_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: grimmory-secret
+                    key: MARIADB_PASSWORD
+              # NETWORK disables delete/move/rename in the UI. Belt and braces: the
+              # library mount is read-only anyway (see volumes.yaml).
+              DISK_TYPE: NETWORK
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/healthcheck
+                    port: 6060
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 30    # Java + migrations: allow 5 minutes
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /api/v1/healthcheck
+                    port: 6060
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness: *probe
+            resources:
+              requests:
+                cpu: 50m
+                memory: 768Mi
+              limits:
+                # The image sizes the heap at 60% of this (MaxRAMPercentage=60).
+                memory: 2Gi
+    service:
+      app:
+        ports:
+          http:
+            port: 6060
+    route:
+      app:
+        # LAN-only, like joplin and miniflux. The Kobo syncs over home Wi-Fi.
+        hostnames: ["grimmory.${SECRET_DOMAIN}"]
+        parentRefs:
+          - name: envoy-internal
+            namespace: network
+            sectionName: https
+        rules:
+          - backendRefs:
+              - identifier: app
+                port: 6060
+    persistence:
+      data:
+        existingClaim: grimmory-data
+        globalMounts:
+          - path: /app/data
+      library:
+        existingClaim: grimmory-library
+        globalMounts:
+          - path: /books
+            subPath: EBooks
+            readOnly: true
+      # BookDrop isn't used: finalizing moves files into /books, which is read-only.
+      # The entrypoint still expects the folder, so give it a throwaway one.
+      bookdrop:
+        type: emptyDir
+        globalMounts:
+          - path: /bookdrop

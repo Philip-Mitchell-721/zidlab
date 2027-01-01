@@ -1,0 +1,61 @@
+---
+# Grimmory's own state (settings, metadata cache, covers, KEPUB conversions).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-mariadb
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 5Gi
+---
+# The EBooks folder, READ-ONLY at the mount (mountOptions "ro"), same share as
+# audiobookshelf's abs-library. Grimmory can write metadata/covers into EPUBs, drop
+# sidecar files and rename/move books, depending on its settings. Audiobookshelf and
+# Bindery both track these files by path, so a rename breaks both. "ro" makes every
+# such write fail, whatever Grimmory's settings say. A PV binds one PVC, hence a
+# second PV for the same share.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: grimmory-library
+spec:
+  capacity:
+    storage: 1Ti          # arbitrary — SMB ignores it
+  accessModes: ["ReadOnlyMany"]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  mountOptions: ["ro", "vers=3.0", "noperm"]
+  csi:
+    driver: smb.csi.k8s.io
+    volumeHandle: grimmory-library
+    volumeAttributes:
+      source: //192.168.0.25/Videos
+    nodeStageSecretRef:
+      name: smb-creds       # owned by audiobookshelf's secret, same namespace
+      namespace: media
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-library
+spec:
+  accessModes: ["ReadOnlyMany"]
+  storageClassName: ""
+  volumeName: grimmory-library
+  resources:
+    requests:
+      storage: 1Ti

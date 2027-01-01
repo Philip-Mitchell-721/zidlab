@@ -180,6 +180,11 @@ data:
             icon: mdi-bookshelf-#10b981
             href: https://bindery.${SECRET_DOMAIN}
             description: Books & audiobooks
+        - Grimmory:
+            # Booklore fork; dashboard-icons has no grimmory.png, booklore.png is its parent's
+            icon: booklore.png
+            href: https://grimmory.${SECRET_DOMAIN}
+            description: Ebook library & Kobo sync
         - Sportarr:
             # no sportarr.png in dashboard-icons — MDI glyph, scoped to UFC
             icon: mdi-boxing-glove-#e11d48

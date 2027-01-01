@@ -12,6 +12,7 @@ resources:
   - ./bazarr/ks.yaml
   - ./bindery/ks.yaml
   - ./droppedneedle/ks.yaml
+  - ./grimmory/ks.yaml
   - ./isponsorblocktv/ks.yaml
   - ./jellyplex-watched/ks.yaml
   - ./media-share/ks.yaml

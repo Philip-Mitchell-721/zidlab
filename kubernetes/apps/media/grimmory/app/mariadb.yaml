@@ -1,0 +1,52 @@
+---
+# Grimmory supports only MariaDB (no Postgres), so it gets a private MariaDB instead
+# of a CNPG cluster. Same shape as kimai-mysql.
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: grimmory-mariadb
+spec:
+  chartRef:
+    kind: OCIRepository
+    name: grimmory
+  interval: 1h
+  values:
+    controllers:
+      grimmory-mariadb:
+        # Single writer to the RWO data volume — never run two pods at once.
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: docker.io/library/mariadb
+              # 11.4 is the current LTS line, the one Grimmory's own compose uses.
+              tag: "11.4"
+            env:
+              MARIADB_DATABASE: grimmory
+              MARIADB_USER: grimmory
+              TZ: America/New_York
+            envFrom:
+              - secretRef:
+                  name: grimmory-secret   # MARIADB_PASSWORD + MARIADB_ROOT_PASSWORD
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            resources:
+              requests:
+                cpu: 20m
+                memory: 256Mi
+              limits:
+                memory: 1Gi
+    service:
+      app:
+        ports:
+          mysql:
+            # Service named after the release => DNS "grimmory-mariadb".
+            port: 3306
+    persistence:
+      data:
+        existingClaim: grimmory-mariadb
+        globalMounts:
+          - path: /var/lib/mysql
