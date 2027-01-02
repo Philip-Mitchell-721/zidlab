@@ -14,6 +14,12 @@ spec:
     crds:
       enabled: false
 
+    # Replaced by app/prometheusrule-volumes.yaml, which alerts once per volume rather than once
+    # per node mounting it, and treats the desktop's Videos share as a single alert.
+    defaultRules:
+      disabled:
+        KubePersistentVolumeFillingUp: true
+
     alertmanager:
       # Routing structure lives here in git and stays readable/diffable; the only
       # credential on this path is the webhook basic-auth password, pulled from the

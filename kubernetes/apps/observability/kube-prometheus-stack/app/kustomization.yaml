@@ -5,6 +5,7 @@ resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
   - ./httproute.yaml
+  - ./prometheusrule-volumes.yaml
   - ./secret.sops.yaml
   - ./secret-oidc.sops.yaml
 # Grafana's dashboard sidecar loads any ConfigMap labelled grafana_dashboard=1.

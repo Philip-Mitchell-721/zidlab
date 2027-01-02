@@ -1,0 +1,80 @@
+---
+# Replaces the chart's KubePersistentVolumeFillingUp (turned off via defaultRules.disabled in
+# helmrelease.yaml). The stock rule keeps kubelet's per-node `instance` label, so a volume
+# mounted on three nodes raised three alerts, and ntfy-alertmanager runs in `alert-mode single`,
+# which turns each one into its own phone notification. The desktop's Videos share made it worse:
+# it's mounted as several PVCs (media-data, immich-media, abs-library, grimmory-library), so one
+# nearly full disk arrived as up to a dozen pushes.
+#
+# These rules aggregate by (namespace, persistentvolumeclaim), so each volume alerts once, and the
+# share gets its own single alert in fixed GiB: 15% of a 1.8 TB disk is ~280 GB, which fires constantly.
+#
+# Substitution is disabled: this folder has Flux postBuild, which would blank {{ $labels.x }}.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: zidlab-volumes
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+spec:
+  groups:
+    - name: zidlab-volumes
+      rules:
+        # Same thresholds as the stock rule, one alert per volume. The SMB share PVCs are left out
+        # here (covered below), as are read-only volumes, as in the stock rule.
+        - alert: KubePersistentVolumeFillingUp
+          expr: |
+            (
+              max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job="kubelet", persistentvolumeclaim!~"media-data|immich-media|abs-library|grimmory-library"})
+                /
+              max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job="kubelet"})
+            ) < 0.03
+            and
+            max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job="kubelet"}) > 0
+            unless on (namespace, persistentvolumeclaim)
+            kube_persistentvolumeclaim_access_mode{access_mode="ReadOnlyMany"} == 1
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is almost full"
+            description: "Only {{ $value | humanizePercentage }} free on {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}."
+        - alert: KubePersistentVolumeFillingUp
+          expr: |
+            (
+              max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_available_bytes{job="kubelet", persistentvolumeclaim!~"media-data|immich-media|abs-library|grimmory-library"})
+                /
+              max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_capacity_bytes{job="kubelet"})
+            ) < 0.15
+            and
+            max by (namespace, persistentvolumeclaim) (kubelet_volume_stats_used_bytes{job="kubelet"}) > 0
+            and
+            max by (namespace, persistentvolumeclaim) (predict_linear(kubelet_volume_stats_available_bytes{job="kubelet"}[6h], 4 * 24 * 3600)) < 0
+            unless on (namespace, persistentvolumeclaim)
+            kube_persistentvolumeclaim_access_mode{access_mode="ReadOnlyMany"} == 1
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} will fill within 4 days"
+            description: "{{ $value | humanizePercentage }} free on {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }}, and falling."
+
+        # The desktop's Videos share (media, Immich photos, books), once, however many PVCs and
+        # nodes mount it. Sonarr refuses imports below ~19.5 GiB free (minimumFreeSpaceWhenImporting),
+        # so critical sits just above that.
+        - alert: MediaShareLowSpace
+          expr: max(kubelet_volume_stats_available_bytes{job="kubelet", namespace="media", persistentvolumeclaim="media-data"}) / 2^30 < 30
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Media share almost full"
+            description: "Only {{ $value | printf \"%.0f\" }} GiB free on the Videos share. Sonarr stops importing below ~19.5 GiB."
+        - alert: MediaShareLowSpace
+          expr: max(kubelet_volume_stats_available_bytes{job="kubelet", namespace="media", persistentvolumeclaim="media-data"}) / 2^30 < 75
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Media share running low"
+            description: "{{ $value | printf \"%.0f\" }} GiB free on the Videos share."
