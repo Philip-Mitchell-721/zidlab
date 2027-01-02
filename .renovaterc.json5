@@ -185,6 +185,16 @@
       dependencyDashboardApproval: true,
     },
     {
+      // Grimmory's MariaDB follows the series Grimmory itself ships (11.4 in both of its
+      // compose files at v3.7.0). Moving to another series also needs mariadb-upgrade
+      // (MARIADB_AUTO_UPGRADE), so it is a deliberate step, never a Renovate tag swap.
+      // Approval rather than a ceiling, so a move Grimmory makes upstream is not hidden.
+      description: "Grimmory's MariaDB follows Grimmory's own compose, never on its own",
+      matchFileNames: ["kubernetes/apps/media/grimmory/**"],
+      matchPackageNames: ["/mariadb/"],
+      dependencyDashboardApproval: true,
+    },
+    {
       // spegel >= 0.8.0 requires containerd 2.2 or later. These Talos v1.12.6 nodes run
       // containerd 2.1.6, so 0.8.2 exits immediately with
       //   "containerd version 2.1.6 is too old, version 2.2 or later is required"
