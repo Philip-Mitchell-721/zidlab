@@ -35,7 +35,7 @@ spec:
           app:
             image:
               repository: docker.io/library/node
-              tag: 22-bookworm-slim
+              tag: 26-bookworm-slim
             command: ["/bin/sh", "/scripts/joplin-cli.sh"]
             env:
               TZ: America/New_York

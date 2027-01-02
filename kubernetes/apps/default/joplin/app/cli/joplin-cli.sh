@@ -13,12 +13,15 @@ PREFIX=/data/npm
 VERSION="${JOPLIN_CLI_VERSION:?}"
 INTERVAL="${JOPLIN_SYNC_INTERVAL:-300}"
 
-# Install the pinned Joplin terminal app onto the volume once per version.
-if [ "$(cat "$PREFIX/.installed" 2>/dev/null || true)" != "$VERSION" ]; then
-  echo "installing joplin $VERSION"
+# Install the pinned Joplin terminal app onto the volume once per Joplin AND Node version.
+# Joplin ships native modules (sqlite3, sharp, keytar) built for one Node ABI, so a Node
+# image bump alone must reinstall, or the old build fails to load.
+MARKER="$VERSION node$(node --version)"
+if [ "$(cat "$PREFIX/.installed" 2>/dev/null || true)" != "$MARKER" ]; then
+  echo "installing joplin $MARKER"
   rm -rf "$PREFIX"
   npm install -g --prefix "$PREFIX" --no-fund --no-audit --loglevel=error "joplin@$VERSION"
-  echo "$VERSION" > "$PREFIX/.installed"
+  echo "$MARKER" > "$PREFIX/.installed"
 fi
 export PATH="$PREFIX/bin:$PATH"
 
