@@ -20,7 +20,7 @@ spec:
             image:
               repository: docker.io/library/mariadb
               # 11.4 is the current LTS line, the one Grimmory's own compose uses.
-              tag: "11.4"
+              tag: "11.8"
             env:
               MARIADB_DATABASE: grimmory
               MARIADB_USER: grimmory
